@@ -1,0 +1,153 @@
+name: Test the setup guide and scripts
+on: workflow_dispatch
+env:
+  CHECK: |
+    import importlib.metadata as m, sys
+    need = {"transformers": (4, 56), "jinja2": (3, 1, 6)}
+    pk = ["ipykernel", "numpy", "pandas", "matplotlib", "scipy", "scikit-learn", "torch", "transformers", "jinja2", "sentence-transformers"]
+    bad = 0
+    for p in pk:
+        v = m.version(p)
+        ok = tuple(int(x) for x in v.split("+")[0].split(".")[:3] if x.isdigit()) >= need.get(p, (0,))
+        print(f"{p:22s} {v} {'OK' if ok else 'TOO OLD'}")
+        bad += not ok
+    import numpy, pandas, matplotlib, scipy, sklearn, torch, transformers, jinja2, sentence_transformers, ipykernel
+    print("torch works:", torch.ones(2, 2).sum().item() == 4.0)
+    print("ALL PACKAGES IMPORT" if not bad else "SOME PACKAGES TOO OLD")
+    sys.exit(bad)
+  PARSE: |
+    import re, sys
+    label, path = sys.argv[1], "Manual Setup Guide.md"
+    lines = open(path, encoding="utf-8").read().splitlines()
+    start = next(i for i, l in enumerate(lines) if l.startswith("## 4."))
+    cur, out = None, []
+    for l in lines[start + 1:]:
+        if l.startswith("## "):
+            break
+        mm = re.match(r"\* (.+?):", l)
+        if mm:
+            cur = mm.group(1)
+        out += [c for c in re.findall(r"`([^`]*-m pip install[^`]*)`", l) if cur == label]
+    print("\n".join(out))
+jobs:
+  guide-windows:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, label: "Windows (x64)", installer: python-3.12.10-amd64.exe, dir: Python312 }
+          - { os: windows-11-arm, label: "Windows (ARM)", installer: python-3.12.10-arm64.exe, dir: Python312-arm64 }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Guide step 1, official Python installer with "Add python.exe to PATH"
+        shell: pwsh
+        run: |
+          Get-ChildItem C:\hostedtoolcache\windows\Python -Directory -ErrorAction SilentlyContinue | Where-Object Name -like "3.12*" | ForEach-Object { Rename-Item $_.FullName ($_.Name + ".hidden") }
+          Remove-Item -Recurse -Force "HKCU:\Software\Python\PythonCore\3.12*","HKLM:\Software\Python\PythonCore\3.12*" -ErrorAction SilentlyContinue
+          Invoke-WebRequest "https://www.python.org/ftp/python/3.12.10/${{ matrix.installer }}" -OutFile pyinst.exe
+          Start-Process .\pyinst.exe -ArgumentList "/quiet","InstallAllUsers=0","PrependPath=1" -Wait
+          & "$env:LOCALAPPDATA\Programs\Python\${{ matrix.dir }}\python.exe" -c "import sys, sysconfig; print(sys.version, sysconfig.get_platform())"
+      - name: Read the guide's pip commands
+        shell: pwsh
+        run: |
+          $env:PARSE | Out-File parse.py -Encoding utf8
+          & "$env:LOCALAPPDATA\Programs\Python\${{ matrix.dir }}\python.exe" parse.py "${{ matrix.label }}" | Out-File cmds.bat -Encoding ascii
+          Get-Content cmds.bat
+      - name: Guide step 4, the pip commands exactly as written, in Command Prompt
+        shell: cmd
+        run: call cmds.bat
+      - name: Check every package imports
+        shell: pwsh
+        run: |
+          $env:CHECK | Out-File check.py -Encoding utf8
+          & "$env:LOCALAPPDATA\Programs\Python\${{ matrix.dir }}\python.exe" check.py
+  guide-mac:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, label: "Mac (Apple chip)" }
+          - { os: macos-15-intel, label: "Mac (Intel)" }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Guide step 1, official Python installer
+        run: |
+          for p in /opt/homebrew/bin/python3.12 /usr/local/bin/python3.12; do [ -e "$p" ] && sudo mv "$p" "$p.hidden" || true; done
+          curl -fsSL -o py.pkg https://www.python.org/ftp/python/3.12.10/python-3.12.10-macos11.pkg
+          sudo installer -pkg py.pkg -target /
+          bash "/Applications/Python 3.12/Install Certificates.command"
+          command -v python3.12; python3.12 -c "import platform; print(platform.machine())"
+      - name: Guide step 4, the pip command exactly as written, in Terminal
+        run: |
+          python3.12 -c "$PARSE" "${{ matrix.label }}" > cmds.sh
+          cat cmds.sh
+          bash -e cmds.sh
+      - name: Check every package imports
+        run: python3.12 -c "$CHECK"
+  scripts-windows:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, start: as-is }
+          - { os: windows-latest, start: only-conda }
+          - { os: windows-11-arm, start: only-conda }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Remove the preinstalled Python 3.12 (Miniconda stays)
+        if: matrix.start == 'only-conda'
+        shell: pwsh
+        run: |
+          foreach ($f in @("C:\Windows\py.exe","C:\Windows\pyw.exe")) { if (Test-Path $f) { Rename-Item $f "$f.hidden" } }
+          Get-ChildItem C:\hostedtoolcache\windows\Python -Directory -ErrorAction SilentlyContinue | Where-Object Name -like "3.12*" | ForEach-Object { Rename-Item $_.FullName ($_.Name + ".hidden") }
+          Remove-Item -Recurse -Force "HKCU:\Software\Python\PythonCore\3.12*","HKLM:\Software\Python\PythonCore\3.12*" -ErrorAction SilentlyContinue
+      - name: Run the Windows setup script
+        shell: pwsh
+        run: |
+          cmd /c "echo.| DDT3002_setup_windows.bat" 2>&1 | Tee-Object -FilePath setup.log
+          if (-not (Select-String -Path setup.log -Pattern "SETUP FINISHED" -Quiet)) { exit 1 }
+          $py = (Select-String -Path setup.log -Pattern "Using: (.*python\.exe)").Matches[0].Groups[1].Value.Trim()
+          "PY=$py" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - name: Run it again (everything already installed)
+        shell: pwsh
+        run: |
+          cmd /c "echo.| DDT3002_setup_windows.bat" 2>&1 | Tee-Object -FilePath setup2.log
+          if (-not (Select-String -Path setup2.log -Pattern "SETUP FINISHED" -Quiet)) { exit 1 }
+      - name: Check every package imports
+        shell: pwsh
+        run: |
+          $env:CHECK | Out-File check.py -Encoding utf8
+          & $env:PY check.py
+  scripts-mac:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, start: as-is }
+          - { os: macos-latest, start: no-python }
+          - { os: macos-15-intel, start: intel }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Remove the preinstalled Python 3.12
+        if: matrix.start == 'no-python'
+        run: |
+          for p in /opt/homebrew/bin/python3.12 /usr/local/bin/python3.12 /Library/Frameworks/Python.framework/Versions/3.12/bin/python3.12; do [ -e "$p" ] && sudo mv "$p" "$p.hidden" || true; done
+      - name: Run the Mac setup script
+        run: |
+          bash DDT3002_setup_mac.sh 2>&1 | tee setup.log
+          grep -q "SETUP FINISHED" setup.log
+          echo "PY=$(grep -m1 'Using: .*python3.12' setup.log | sed 's/.*Using: //')" >> $GITHUB_ENV
+      - name: Run it again (everything already installed)
+        run: |
+          bash DDT3002_setup_mac.sh 2>&1 | tee setup2.log
+          grep -q "SETUP FINISHED" setup2.log
+      - name: Check every package imports
+        run: '"$PY" -c "$CHECK"'

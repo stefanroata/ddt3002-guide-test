@@ -1,0 +1,179 @@
+@echo off
+setlocal
+title DDT3002 setup
+
+echo ============================================================
+echo  DDT3002 setup for Windows
+echo  Installs what is missing: Visual Studio Code, Python 3.12,
+echo  the Python and Jupyter extensions, and the Python packages
+echo  for the final exam.
+echo  Anything already installed is left as it is.
+echo  Keep this window open until it says SETUP FINISHED.
+echo ============================================================
+echo.
+
+rem ---------- winget, the Windows tool this setup uses to install programs ----------
+where winget >nul 2>nul
+if errorlevel 1 goto WINGET_INSTALL
+echo winget already installed
+goto WINGET_DONE
+:WINGET_INSTALL
+echo Installing winget, the Windows tool this setup uses to install programs ...
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; $a = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') {'arm64'} else {'x64'}; $d = Join-Path $env:TEMP 'ddt3002_winget'; New-Item -ItemType Directory -Force $d | Out-Null; $u = 'https://github.com/microsoft/winget-cli/releases/latest/download'; Invoke-WebRequest \"$u/DesktopAppInstaller_Dependencies.zip\" -OutFile \"$d\deps.zip\"; Invoke-WebRequest \"$u/Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle\" -OutFile \"$d\winget.msixbundle\"; New-Item -ItemType Directory -Force \"$d\deps\" | Out-Null; tar -xf \"$d\deps.zip\" -C \"$d\deps\"; Get-ChildItem \"$d\deps\" -Recurse -Filter *.appx | Where-Object { $_.FullName -match $a } | ForEach-Object { try { Add-AppxPackage $_.FullName } catch {} }; Add-AppxPackage \"$d\winget.msixbundle\""
+set "PATH=%LOCALAPPDATA%\Microsoft\WindowsApps;%PATH%"
+where winget >nul 2>nul
+if errorlevel 1 goto NO_WINGET
+echo winget installed
+:WINGET_DONE
+echo.
+
+rem ---------- Part 1. Visual Studio Code ----------
+set "P1=COMPLETED"
+call :FIND_CODE
+if defined CODE goto CODE_PRESENT
+where winget >nul 2>nul
+if errorlevel 1 goto NO_WINGET
+echo [1/5] Installing Visual Studio Code for this Windows user only (no administrator rights needed) ...
+winget install -e --id Microsoft.VisualStudioCode --scope user --silent --accept-package-agreements --accept-source-agreements
+call :FIND_CODE
+if defined CODE goto CODE_DONE
+echo       Trying the standard Visual Studio Code installation ...
+winget install -e --id Microsoft.VisualStudioCode --silent --accept-package-agreements --accept-source-agreements
+call :FIND_CODE
+if not defined CODE goto NO_CODE
+goto CODE_DONE
+:CODE_PRESENT
+set "P1=ALREADY INSTALLED"
+echo [1/5] Visual Studio Code is already installed. Skipping.
+:CODE_DONE
+echo       Using: %CODE%
+echo Part 1 - Download VSCode - %P1%
+echo.
+
+rem ---------- Part 2. Python 3.12 ----------
+set "P2=COMPLETED"
+call :FIND_PYTHON
+if defined PY goto PYTHON_PRESENT
+where winget >nul 2>nul
+if errorlevel 1 goto NO_WINGET
+echo [2/5] Installing Python 3.12 for this Windows user only (no administrator rights needed) ...
+winget install -e --id Python.Python.3.12 --scope user --silent --accept-package-agreements --accept-source-agreements
+call :FIND_PYTHON
+if defined PY goto PYTHON_DONE
+echo       Trying the standard Python 3.12 installation ...
+winget install -e --id Python.Python.3.12 --silent --accept-package-agreements --accept-source-agreements
+call :FIND_PYTHON
+if not defined PY goto NO_PYTHON
+goto PYTHON_DONE
+:PYTHON_PRESENT
+set "P2=ALREADY INSTALLED"
+echo [2/5] Python 3.12 is already installed. Skipping.
+:PYTHON_DONE
+echo       Using: %PY%
+echo Part 2 - Download Python 3.12 - %P2%
+echo.
+
+rem ---------- Part 3. Extensions (an extension that is already installed is left as it is) ----------
+set "P3=ALREADY INSTALLED"
+if not exist "%USERPROFILE%\.vscode\extensions\ms-python.python-*" set "P3=COMPLETED"
+if not exist "%USERPROFILE%\.vscode\extensions\ms-toolsai.jupyter-*" set "P3=COMPLETED"
+if "%P3%"=="ALREADY INSTALLED" goto EXT_PRESENT
+echo [3/5] Installing the Python and Jupyter extensions in Visual Studio Code ...
+call "%CODE%" --install-extension ms-python.python
+if errorlevel 1 goto EXT_FAILED
+call "%CODE%" --install-extension ms-toolsai.jupyter
+if errorlevel 1 goto EXT_FAILED
+goto EXT_DONE
+:EXT_PRESENT
+echo [3/5] The Python and Jupyter extensions are already installed. Skipping.
+:EXT_DONE
+echo Part 3 - Install the Python and Jupyter extensions - %P3%
+echo.
+
+rem ---------- Part 4. Python packages for the final exam, installed into this Windows user's own folder (left as they are when already installed) ----------
+set "P4=ALREADY INSTALLED"
+"%PY%" -c "import importlib.metadata as m,re,sys; d={(x.metadata['Name'] or '').lower() for x in m.distributions()}; v=lambda s:tuple(int(x) for x in re.findall(r'\d+',s)[:3]); r={'ipykernel':'0','numpy':'0','pandas':'0','matplotlib':'0','scipy':'0','scikit-learn':'0','torch':'0','transformers':'4.56','jinja2':'3.1.6','sentence-transformers':'0'}; sys.exit(0 if all(k in d and v(m.version(k))>=v(r[k]) for k in r) else 1)" || set "P4=COMPLETED"
+if "%P4%"=="ALREADY INSTALLED" goto PKG_PRESENT
+echo [4/5] Installing the Python packages for the final exam: ipykernel, numpy, pandas, matplotlib, scipy,
+echo       scikit-learn, torch, transformers, jinja2 and sentence-transformers ...
+rem On Windows laptops with ARM chips, torch comes from PyTorch's own download site: it is the only place that has it for them
+"%PY%" -c "import sysconfig,sys; sys.exit(0 if sysconfig.get_platform()=='win-arm64' else 1)" && "%PY%" -m pip install --user --no-warn-script-location --disable-pip-version-check torch --index-url https://download.pytorch.org/whl/cpu >nul 2>&1
+"%PY%" -m pip install --user --no-warn-script-location --disable-pip-version-check ipykernel numpy pandas matplotlib scipy scikit-learn torch "transformers>=4.56" "jinja2>=3.1.6" sentence-transformers
+if errorlevel 1 goto PIP_FAILED
+goto PKG_DONE
+:PKG_PRESENT
+echo [4/5] The Python packages for the final exam are already installed. Skipping.
+:PKG_DONE
+echo Part 4 - Install the Python packages for the final exam - %P4%
+echo.
+
+rem ---------- Part 5. Check ----------
+echo [5/5] Checking the installation ...
+"%PY%" -c "import sys, ipykernel, numpy, pandas, matplotlib, scipy, sklearn, torch, transformers, jinja2, sentence_transformers; print('Python', sys.version.split()[0]); [print(' ', m.__name__, m.__version__) for m in (ipykernel, numpy, pandas, matplotlib, scipy, sklearn, torch, transformers, jinja2, sentence_transformers)]"
+if errorlevel 1 goto CHECK_FAILED
+call "%CODE%" --list-extensions | findstr /i /x "ms-python.python ms-toolsai.jupyter"
+echo Part 5 - Check the installation - COMPLETED
+echo.
+echo ============================================================
+echo  SETUP FINISHED. You can close this window.
+echo ============================================================
+goto END
+
+:NO_WINGET
+echo ERROR: winget, the Windows tool this setup uses, could not be installed.
+echo Open the Microsoft Store, install "App Installer", then run this file again.
+goto END
+
+:NO_PYTHON
+echo ERROR: Python 3.12 was not found after the installation.
+goto END
+
+:NO_CODE
+echo ERROR: Visual Studio Code was not found after the installation.
+goto END
+
+:EXT_FAILED
+echo ERROR: A Visual Studio Code extension could not be installed.
+echo Check your internet connection and run this file again.
+goto END
+
+:PIP_FAILED
+echo ERROR: The Python packages could not be installed.
+echo Check your internet connection and run this file again.
+goto END
+
+:CHECK_FAILED
+echo ERROR: A Python package was installed but does not work.
+goto END
+
+:END
+echo.
+pause
+endlocal
+exit /b
+
+rem ---------- Finds an existing Python 3.12 and puts its path in PY ----------
+:FIND_PYTHON
+set "PY="
+if exist "%LOCALAPPDATA%\Programs\Python\Python312\python.exe" set "PY=%LOCALAPPDATA%\Programs\Python\Python312\python.exe"
+if defined PY exit /b 0
+if exist "%ProgramFiles%\Python312\python.exe" set "PY=%ProgramFiles%\Python312\python.exe"
+if defined PY exit /b 0
+if exist "%LOCALAPPDATA%\Programs\Python\Python312-arm64\python.exe" set "PY=%LOCALAPPDATA%\Programs\Python\Python312-arm64\python.exe"
+if defined PY exit /b 0
+if exist "%ProgramFiles%\Python312-arm64\python.exe" set "PY=%ProgramFiles%\Python312-arm64\python.exe"
+if defined PY exit /b 0
+where py >nul 2>nul
+if errorlevel 1 exit /b 0
+for /f "delims=" %%i in ('py -3.12 -c "import sys; print(sys.executable)" 2^>nul') do set "PY=%%i"
+exit /b 0
+
+rem ---------- Finds an existing Visual Studio Code and puts its command in CODE ----------
+:FIND_CODE
+set "CODE="
+if exist "%LOCALAPPDATA%\Programs\Microsoft VS Code\bin\code.cmd" set "CODE=%LOCALAPPDATA%\Programs\Microsoft VS Code\bin\code.cmd"
+if defined CODE exit /b 0
+if exist "%ProgramFiles%\Microsoft VS Code\bin\code.cmd" set "CODE=%ProgramFiles%\Microsoft VS Code\bin\code.cmd"
+if defined CODE exit /b 0
+for /f "delims=" %%i in ('where code.cmd 2^>nul') do if not defined CODE set "CODE=%%i"
+exit /b 0
