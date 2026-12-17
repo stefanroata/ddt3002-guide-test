@@ -123,7 +123,7 @@ if "$PY" -c 'import importlib.metadata as m,re,sys; d={(x.metadata["Name"] or ""
 else
     P4="COMPLETED"
     echo "[4/5] Installing the Python packages for the course: ipykernel, numpy, pandas, matplotlib, seaborn,"
-    echo "      scipy, scikit-learn, statsmodels, nltk, gensim, requests, tensorflow, torch, transformers,"
+    echo "      scipy, scikit-learn, statsmodels, nltk, gensim, requests, torch, transformers,"
     echo "      jinja2 and sentence-transformers ..."
     # Macs with Intel chips: the newest torch for them is 2.2, which works only with numpy 1 and transformers 4
     INTEL=()
@@ -131,7 +131,7 @@ else
     pip_user ipykernel numpy pandas matplotlib scipy scikit-learn torch "transformers>=4.56" "jinja2>=3.1.6" sentence-transformers "${INTEL[@]}" \
         || fail "The Python packages could not be installed." "Check your internet connection and run this file again."
     # The other packages used in the course, one at a time. One that has no version for this Mac is left out.
-    for pkg in seaborn nltk requests statsmodels gensim tensorflow; do
+    for pkg in seaborn nltk requests statsmodels gensim; do
         "$PY" -m pip install --user --no-warn-script-location --disable-pip-version-check --only-binary=:all: "$pkg" "transformers>=4.56" "jinja2>=3.1.6" "${INTEL[@]}" 2>/dev/null \
             || "$PY" -m pip install --user --no-warn-script-location --disable-pip-version-check --break-system-packages --only-binary=:all: "$pkg" "transformers>=4.56" "jinja2>=3.1.6" "${INTEL[@]}" 2>/dev/null
     done
@@ -143,7 +143,7 @@ echo
 echo "[5/5] Checking the installation ..."
 "$PY" -c "import sys, ipykernel, numpy, pandas, matplotlib, scipy, sklearn, torch, transformers, jinja2, sentence_transformers; print('Python', sys.version.split()[0]); [print(' ', m.__name__, m.__version__) for m in (ipykernel, numpy, pandas, matplotlib, scipy, sklearn, torch, transformers, jinja2, sentence_transformers)]" \
     || fail "A Python package was installed but does not work."
-"$PY" -c "import importlib.metadata as m; d={(x.metadata['Name'] or '').lower():x.version for x in m.distributions()}; [print(' ', n, d[n]) for n in ('seaborn','nltk','requests','statsmodels','gensim','tensorflow') if n in d]"
+"$PY" -c "import importlib.metadata as m; d={(x.metadata['Name'] or '').lower():x.version for x in m.distributions()}; [print(' ', n, d[n]) for n in ('seaborn','nltk','requests','statsmodels','gensim') if n in d]"
 "$CODE" --list-extensions | grep -i -x -E "ms-python.python|ms-toolsai.jupyter"
 echo "Part 5 - Check the installation - COMPLETED"
 echo

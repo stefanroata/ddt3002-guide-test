@@ -35,19 +35,19 @@ In VS Code, click the **Extensions** icon on the left, then install **Python** a
 
 ## 4. Install the Python packages
 
-The main packages we use: ipykernel, numpy, pandas, matplotlib, seaborn, scipy, scikit-learn, statsmodels, nltk, gensim, requests, tensorflow, torch, transformers, jinja2, sentence-transformers.
+The main packages we use: ipykernel, numpy, pandas, matplotlib, seaborn, scipy, scikit-learn, statsmodels, nltk, gensim, requests, torch, transformers, jinja2, sentence-transformers.
 
 Install them with pip. Copy the command for your laptop into **Command Prompt** (Windows) or **Terminal** (Mac) and press Enter:
 
 * Windows (x64):
-  `"%LOCALAPPDATA%\Programs\Python\Python312\python.exe" -m pip install --user ipykernel numpy pandas matplotlib seaborn scipy scikit-learn statsmodels nltk gensim requests tensorflow torch "transformers>=4.56" "jinja2>=3.1.6" sentence-transformers`
+  `"%LOCALAPPDATA%\Programs\Python\Python312\python.exe" -m pip install --user ipykernel numpy pandas matplotlib seaborn scipy scikit-learn statsmodels nltk gensim requests torch "transformers>=4.56" "jinja2>=3.1.6" sentence-transformers`
 * Windows (ARM): run these two, one after the other:
   `"%LOCALAPPDATA%\Programs\Python\Python312-arm64\python.exe" -m pip install --user torch --index-url https://download.pytorch.org/whl/cpu`
   `"%LOCALAPPDATA%\Programs\Python\Python312-arm64\python.exe" -m pip install --user ipykernel numpy pandas matplotlib seaborn scipy scikit-learn nltk requests "transformers>=4.56" "jinja2>=3.1.6" sentence-transformers`
 * Mac (Apple chip):
-  `python3.12 -m pip install --user ipykernel numpy pandas matplotlib seaborn scipy scikit-learn statsmodels nltk gensim requests tensorflow torch "transformers>=4.56" "jinja2>=3.1.6" sentence-transformers`
+  `python3.12 -m pip install --user ipykernel numpy pandas matplotlib seaborn scipy scikit-learn statsmodels nltk gensim requests torch "transformers>=4.56" "jinja2>=3.1.6" sentence-transformers`
 * Mac (Intel):
-  `python3.12 -m pip install --user ipykernel "numpy<2" pandas matplotlib seaborn scipy scikit-learn statsmodels nltk gensim requests tensorflow torch "transformers>=4.56,<5" "jinja2>=3.1.6" sentence-transformers`
+  `python3.12 -m pip install --user ipykernel "numpy<2" pandas matplotlib seaborn scipy scikit-learn statsmodels nltk gensim requests torch "transformers>=4.56,<5" "jinja2>=3.1.6" sentence-transformers`
 
 **If it fails, email your instructor** with the error message.
 

@@ -95,14 +95,14 @@ set "P4=ALREADY INSTALLED"
 "%PY%" -c "import importlib.metadata as m,re,sys; d={(x.metadata['Name'] or '').lower() for x in m.distributions()}; v=lambda s:tuple(int(x) for x in re.findall(r'\d+',s)[:3]); r={'ipykernel':'0','numpy':'0','pandas':'0','matplotlib':'0','scipy':'0','scikit-learn':'0','torch':'0','transformers':'4.56','jinja2':'3.1.6','sentence-transformers':'0'}; sys.exit(0 if all(k in d and v(m.version(k))>=v(r[k]) for k in r) else 1)" || set "P4=COMPLETED"
 if "%P4%"=="ALREADY INSTALLED" goto PKG_PRESENT
 echo [4/5] Installing the Python packages for the course: ipykernel, numpy, pandas, matplotlib, seaborn,
-echo       scipy, scikit-learn, statsmodels, nltk, gensim, requests, tensorflow, torch, transformers,
+echo       scipy, scikit-learn, statsmodels, nltk, gensim, requests, torch, transformers,
 echo       jinja2 and sentence-transformers ...
 rem On Windows laptops with ARM chips, torch comes from PyTorch's own download site: it is the only place that has it for them
 "%PY%" -c "import sysconfig,sys; sys.exit(0 if sysconfig.get_platform()=='win-arm64' else 1)" && "%PY%" -m pip install --user --no-warn-script-location --disable-pip-version-check torch --index-url https://download.pytorch.org/whl/cpu >nul 2>&1
 "%PY%" -m pip install --user --no-warn-script-location --disable-pip-version-check ipykernel numpy pandas matplotlib scipy scikit-learn torch "transformers>=4.56" "jinja2>=3.1.6" sentence-transformers
 if errorlevel 1 goto PIP_FAILED
 rem The other packages used in the course, one at a time. One that has no version for this laptop is left out.
-for %%P in (seaborn nltk requests statsmodels gensim tensorflow) do "%PY%" -m pip install --user --no-warn-script-location --disable-pip-version-check --only-binary=:all: %%P "transformers>=4.56" "jinja2>=3.1.6" 2>nul
+for %%P in (seaborn nltk requests statsmodels gensim) do "%PY%" -m pip install --user --no-warn-script-location --disable-pip-version-check --only-binary=:all: %%P "transformers>=4.56" "jinja2>=3.1.6" 2>nul
 goto PKG_DONE
 :PKG_PRESENT
 echo [4/5] The Python packages for the course are already installed. Skipping.
@@ -114,7 +114,7 @@ rem ---------- Part 5. Check ----------
 echo [5/5] Checking the installation ...
 "%PY%" -c "import sys, ipykernel, numpy, pandas, matplotlib, scipy, sklearn, torch, transformers, jinja2, sentence_transformers; print('Python', sys.version.split()[0]); [print(' ', m.__name__, m.__version__) for m in (ipykernel, numpy, pandas, matplotlib, scipy, sklearn, torch, transformers, jinja2, sentence_transformers)]"
 if errorlevel 1 goto CHECK_FAILED
-"%PY%" -c "import importlib.metadata as m; d={(x.metadata['Name'] or '').lower():x.version for x in m.distributions()}; [print(' ', n, d[n]) for n in ('seaborn','nltk','requests','statsmodels','gensim','tensorflow') if n in d]"
+"%PY%" -c "import importlib.metadata as m; d={(x.metadata['Name'] or '').lower():x.version for x in m.distributions()}; [print(' ', n, d[n]) for n in ('seaborn','nltk','requests','statsmodels','gensim') if n in d]"
 call "%CODE%" --list-extensions | findstr /i /x "ms-python.python ms-toolsai.jupyter"
 echo Part 5 - Check the installation - COMPLETED
 echo.

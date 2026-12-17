@@ -18,7 +18,7 @@ env:
         mod = importlib.import_module(p)
         print(f"{p:22s} {m.version(p)} imports OK")
     have = {(x.metadata["Name"] or "").lower() for x in m.distributions()}
-    print("other course packages present:", [p for p in ("seaborn", "nltk", "requests", "statsmodels", "gensim", "tensorflow") if p in have])
+    print("other course packages present:", [p for p in ("seaborn", "nltk", "requests", "statsmodels", "gensim") if p in have])
     if os.name == "nt":
         us = site.getusersitepackages()
         longest = max((os.path.join(r, f) for r, _, fs in os.walk(us) for f in fs), key=len, default="")
@@ -47,7 +47,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-latest, label: "Windows (x64)", installer: python-3.12.10-amd64.exe, dir: Python312, extras: "seaborn nltk requests statsmodels gensim tensorflow" }
+          - { os: windows-latest, label: "Windows (x64)", installer: python-3.12.10-amd64.exe, dir: Python312, extras: "seaborn nltk requests statsmodels gensim" }
           - { os: windows-11-arm, label: "Windows (ARM)", installer: python-3.12.10-arm64.exe, dir: Python312-arm64, extras: "seaborn nltk requests" }
     steps:
       - uses: actions/checkout@v4
@@ -82,8 +82,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-latest, label: "Mac (Apple chip)", extras: "seaborn nltk requests statsmodels gensim tensorflow" }
-          - { os: macos-15-intel, label: "Mac (Intel)", extras: "seaborn nltk requests statsmodels gensim tensorflow" }
+          - { os: macos-latest, label: "Mac (Apple chip)", extras: "seaborn nltk requests statsmodels gensim" }
+          - { os: macos-15-intel, label: "Mac (Intel)", extras: "seaborn nltk requests statsmodels gensim" }
     steps:
       - uses: actions/checkout@v4
       - name: Guide step 1, official Python installer
@@ -109,8 +109,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-latest, start: as-is, extras: "seaborn nltk requests statsmodels gensim tensorflow" }
-          - { os: windows-latest, start: only-conda, extras: "seaborn nltk requests statsmodels gensim tensorflow" }
+          - { os: windows-latest, start: as-is, extras: "seaborn nltk requests statsmodels gensim" }
+          - { os: windows-latest, start: only-conda, extras: "seaborn nltk requests statsmodels gensim" }
           - { os: windows-11-arm, start: only-conda, extras: "seaborn nltk requests" }
     steps:
       - uses: actions/checkout@v4
@@ -149,9 +149,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-latest, start: as-is, extras: "seaborn nltk requests statsmodels gensim tensorflow" }
-          - { os: macos-latest, start: no-python, extras: "seaborn nltk requests statsmodels gensim tensorflow" }
-          - { os: macos-15-intel, start: intel, extras: "seaborn nltk requests statsmodels gensim tensorflow" }
+          - { os: macos-latest, start: as-is, extras: "seaborn nltk requests statsmodels gensim" }
+          - { os: macos-latest, start: no-python, extras: "seaborn nltk requests statsmodels gensim" }
+          - { os: macos-15-intel, start: intel, extras: "seaborn nltk requests statsmodels gensim" }
     steps:
       - uses: actions/checkout@v4
       - name: Remove the preinstalled Python 3.12
