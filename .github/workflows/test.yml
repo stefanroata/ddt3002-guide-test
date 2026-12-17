@@ -13,6 +13,16 @@ env:
         bad += not ok
     import numpy, pandas, matplotlib, scipy, sklearn, torch, transformers, jinja2, sentence_transformers, ipykernel
     print("torch works:", torch.ones(2, 2).sum().item() == 4.0)
+    import os, importlib, site
+    for p in os.environ.get("EXTRAS", "").split():
+        mod = importlib.import_module(p)
+        print(f"{p:22s} {m.version(p)} imports OK")
+    have = {(x.metadata["Name"] or "").lower() for x in m.distributions()}
+    print("other course packages present:", [p for p in ("seaborn", "nltk", "requests", "statsmodels", "gensim", "tensorflow") if p in have])
+    if os.name == "nt":
+        us = site.getusersitepackages()
+        longest = max((os.path.join(r, f) for r, _, fs in os.walk(us) for f in fs), key=len, default="")
+        print("longest installed path:", len(longest), "characters, of which", len(us), "are the folder", us)
     print("ALL PACKAGES IMPORT" if not bad else "SOME PACKAGES TOO OLD")
     sys.exit(bad)
   PARSE: |
@@ -37,8 +47,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-latest, label: "Windows (x64)", installer: python-3.12.10-amd64.exe, dir: Python312 }
-          - { os: windows-11-arm, label: "Windows (ARM)", installer: python-3.12.10-arm64.exe, dir: Python312-arm64 }
+          - { os: windows-latest, label: "Windows (x64)", installer: python-3.12.10-amd64.exe, dir: Python312, extras: "seaborn nltk requests statsmodels gensim tensorflow" }
+          - { os: windows-11-arm, label: "Windows (ARM)", installer: python-3.12.10-arm64.exe, dir: Python312-arm64, extras: "seaborn nltk requests" }
     steps:
       - uses: actions/checkout@v4
       - name: Guide step 1, official Python installer with "Add python.exe to PATH"
@@ -60,6 +70,8 @@ jobs:
         run: call cmds.bat
       - name: Check every package imports
         shell: pwsh
+        env:
+          EXTRAS: ${{ matrix.extras }}
         run: |
           $env:CHECK | Out-File check.py -Encoding utf8
           & "$env:LOCALAPPDATA\Programs\Python\${{ matrix.dir }}\python.exe" check.py
@@ -70,8 +82,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-latest, label: "Mac (Apple chip)" }
-          - { os: macos-15-intel, label: "Mac (Intel)" }
+          - { os: macos-latest, label: "Mac (Apple chip)", extras: "seaborn nltk requests statsmodels gensim tensorflow" }
+          - { os: macos-15-intel, label: "Mac (Intel)", extras: "seaborn nltk requests statsmodels gensim tensorflow" }
     steps:
       - uses: actions/checkout@v4
       - name: Guide step 1, official Python installer
@@ -87,6 +99,8 @@ jobs:
           cat cmds.sh
           bash -e cmds.sh
       - name: Check every package imports
+        env:
+          EXTRAS: ${{ matrix.extras }}
         run: python3.12 -c "$CHECK"
   scripts-windows:
     runs-on: ${{ matrix.os }}
@@ -95,9 +109,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-latest, start: as-is }
-          - { os: windows-latest, start: only-conda }
-          - { os: windows-11-arm, start: only-conda }
+          - { os: windows-latest, start: as-is, extras: "seaborn nltk requests statsmodels gensim tensorflow" }
+          - { os: windows-latest, start: only-conda, extras: "seaborn nltk requests statsmodels gensim tensorflow" }
+          - { os: windows-11-arm, start: only-conda, extras: "seaborn nltk requests" }
     steps:
       - uses: actions/checkout@v4
       - name: Remove the preinstalled Python 3.12 (Miniconda stays)
@@ -119,8 +133,12 @@ jobs:
         run: |
           cmd /c "echo.| DDT3002_setup_windows.bat" 2>&1 | Tee-Object -FilePath setup2.log
           if (-not (Select-String -Path setup2.log -Pattern "SETUP FINISHED" -Quiet)) { exit 1 }
+          if (-not (Select-String -Path setup2.log -Pattern "Part 4 - Install the Python packages for the course - ALREADY INSTALLED" -Quiet)) { exit 1 }
+          if (Select-String -Path setup.log,setup2.log -Pattern "exam" -Quiet) { exit 1 }
       - name: Check every package imports
         shell: pwsh
+        env:
+          EXTRAS: ${{ matrix.extras }}
         run: |
           $env:CHECK | Out-File check.py -Encoding utf8
           & $env:PY check.py
@@ -131,9 +149,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-latest, start: as-is }
-          - { os: macos-latest, start: no-python }
-          - { os: macos-15-intel, start: intel }
+          - { os: macos-latest, start: as-is, extras: "seaborn nltk requests statsmodels gensim tensorflow" }
+          - { os: macos-latest, start: no-python, extras: "seaborn nltk requests statsmodels gensim tensorflow" }
+          - { os: macos-15-intel, start: intel, extras: "seaborn nltk requests statsmodels gensim tensorflow" }
     steps:
       - uses: actions/checkout@v4
       - name: Remove the preinstalled Python 3.12
@@ -149,5 +167,9 @@ jobs:
         run: |
           bash DDT3002_setup_mac.sh 2>&1 | tee setup2.log
           grep -q "SETUP FINISHED" setup2.log
+          grep -q "Part 4 - Install the Python packages for the course - ALREADY INSTALLED" setup2.log
+          ! grep -qi "exam" setup.log setup2.log
       - name: Check every package imports
+        env:
+          EXTRAS: ${{ matrix.extras }}
         run: '"$PY" -c "$CHECK"'

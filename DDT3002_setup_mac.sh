@@ -6,7 +6,7 @@ echo "============================================================"
 echo " DDT3002 setup for macOS"
 echo " Installs what is missing: Visual Studio Code, Python 3.12,"
 echo " the Python and Jupyter extensions, and the Python packages"
-echo " for the final exam."
+echo " for the course."
 echo " Anything already installed is left as it is."
 echo " When asked for your password, type your Mac password"
 echo " (nothing shows while you type) and press Enter."
@@ -116,27 +116,34 @@ fi
 echo "Part 3 - Install the Python and Jupyter extensions - $P3"
 echo
 
-# ---------- Part 4. Python packages for the final exam, installed into this Mac user's own folder (left as they are when already installed) ----------
+# ---------- Part 4. Python packages for the course, installed into this Mac user's own folder (left as they are when already installed) ----------
 if "$PY" -c 'import importlib.metadata as m,re,sys; d={(x.metadata["Name"] or "").lower() for x in m.distributions()}; v=lambda s:tuple(int(x) for x in re.findall(r"\d+",s)[:3]); r={"ipykernel":"0","numpy":"0","pandas":"0","matplotlib":"0","scipy":"0","scikit-learn":"0","torch":"0","transformers":"4.56","jinja2":"3.1.6","sentence-transformers":"0"}; sys.exit(0 if all(k in d and v(m.version(k))>=v(r[k]) for k in r) else 1)' 2>/dev/null; then
     P4="ALREADY INSTALLED"
-    echo "[4/5] The Python packages for the final exam are already installed. Skipping."
+    echo "[4/5] The Python packages for the course are already installed. Skipping."
 else
     P4="COMPLETED"
-    echo "[4/5] Installing the Python packages for the final exam: ipykernel, numpy, pandas, matplotlib, scipy,"
-    echo "      scikit-learn, torch, transformers, jinja2 and sentence-transformers ..."
+    echo "[4/5] Installing the Python packages for the course: ipykernel, numpy, pandas, matplotlib, seaborn,"
+    echo "      scipy, scikit-learn, statsmodels, nltk, gensim, requests, tensorflow, torch, transformers,"
+    echo "      jinja2 and sentence-transformers ..."
     # Macs with Intel chips: the newest torch for them is 2.2, which works only with numpy 1 and transformers 4
     INTEL=()
     [ "$("$PY" -c 'import platform; print(platform.machine())')" = "x86_64" ] && INTEL=("numpy<2" "transformers<5")
     pip_user ipykernel numpy pandas matplotlib scipy scikit-learn torch "transformers>=4.56" "jinja2>=3.1.6" sentence-transformers "${INTEL[@]}" \
         || fail "The Python packages could not be installed." "Check your internet connection and run this file again."
+    # The other packages used in the course, one at a time. One that has no version for this Mac is left out.
+    for pkg in seaborn nltk requests statsmodels gensim tensorflow; do
+        "$PY" -m pip install --user --no-warn-script-location --disable-pip-version-check --only-binary=:all: "$pkg" "transformers>=4.56" "jinja2>=3.1.6" "${INTEL[@]}" 2>/dev/null \
+            || "$PY" -m pip install --user --no-warn-script-location --disable-pip-version-check --break-system-packages --only-binary=:all: "$pkg" "transformers>=4.56" "jinja2>=3.1.6" "${INTEL[@]}" 2>/dev/null
+    done
 fi
-echo "Part 4 - Install the Python packages for the final exam - $P4"
+echo "Part 4 - Install the Python packages for the course - $P4"
 echo
 
 # ---------- Part 5. Check ----------
 echo "[5/5] Checking the installation ..."
 "$PY" -c "import sys, ipykernel, numpy, pandas, matplotlib, scipy, sklearn, torch, transformers, jinja2, sentence_transformers; print('Python', sys.version.split()[0]); [print(' ', m.__name__, m.__version__) for m in (ipykernel, numpy, pandas, matplotlib, scipy, sklearn, torch, transformers, jinja2, sentence_transformers)]" \
     || fail "A Python package was installed but does not work."
+"$PY" -c "import importlib.metadata as m; d={(x.metadata['Name'] or '').lower():x.version for x in m.distributions()}; [print(' ', n, d[n]) for n in ('seaborn','nltk','requests','statsmodels','gensim','tensorflow') if n in d]"
 "$CODE" --list-extensions | grep -i -x -E "ms-python.python|ms-toolsai.jupyter"
 echo "Part 5 - Check the installation - COMPLETED"
 echo
