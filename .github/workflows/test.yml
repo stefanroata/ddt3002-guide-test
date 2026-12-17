@@ -3,13 +3,20 @@ on: workflow_dispatch
 env:
   CHECK: |
     import importlib.metadata as m, sys
-    need = {"transformers": (4, 56), "jinja2": (3, 1, 6)}
-    pk = ["ipykernel", "numpy", "pandas", "matplotlib", "scipy", "scikit-learn", "torch", "transformers", "jinja2", "sentence-transformers"]
+    import platform, os
+    std = "ipykernel==7.4.0 numpy==2.5.5 pandas==3.1.2 matplotlib==3.11.2 scipy==1.18.1 scikit-learn==1.10.0 torch==2.15.0 transformers==5.27.1 jinja2==3.1.6 sentence-transformers==6.3.0"
+    intel = "ipykernel==7.4.0 numpy==1.26.4 pandas==3.0.6 matplotlib==3.11.2 scipy==1.17.1 scikit-learn==1.10.0 torch==2.2.2 transformers==4.57.6 jinja2==3.1.6 sentence-transformers==5.7.0"
+    other = dict(x.split("==") for x in "seaborn==0.13.2 nltk==3.10.4 requests==2.34.2 statsmodels==0.15.0 gensim==4.4.0".split())
+    need = dict(x.split("==") for x in (intel if platform.machine() == "x86_64" and sys.platform == "darwin" else std).split())
     bad = 0
-    for p in pk:
+    for p, want in need.items():
         v = m.version(p)
-        ok = tuple(int(x) for x in v.split("+")[0].split(".")[:3] if x.isdigit()) >= need.get(p, (0,))
-        print(f"{p:22s} {v} {'OK' if ok else 'TOO OLD'}")
+        ok = v.split("+")[0] == want
+        print(f"{p:22s} {v} {'OK' if ok else 'WRONG VERSION, expected ' + want}")
+        bad += not ok
+    for p in os.environ.get("EXTRAS", "").split():
+        v = m.version(p); ok = v == other[p]
+        print(f"{p:22s} {v} {'OK' if ok else 'WRONG VERSION, expected ' + other[p]}")
         bad += not ok
     import numpy, pandas, matplotlib, scipy, sklearn, torch, transformers, jinja2, sentence_transformers, ipykernel
     print("torch works:", torch.ones(2, 2).sum().item() == 4.0)
@@ -23,7 +30,7 @@ env:
         us = site.getusersitepackages()
         longest = max((os.path.join(r, f) for r, _, fs in os.walk(us) for f in fs), key=len, default="")
         print("longest installed path:", len(longest), "characters, of which", len(us), "are the folder", us)
-    print("ALL PACKAGES IMPORT" if not bad else "SOME PACKAGES TOO OLD")
+    print("ALL PACKAGES IMPORT AT THE EXACT VERSIONS" if not bad else "SOME PACKAGES HAVE THE WRONG VERSION")
     sys.exit(bad)
   PARSE: |
     import re, sys

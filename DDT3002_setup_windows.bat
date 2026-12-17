@@ -92,17 +92,19 @@ echo.
 
 rem ---------- Part 4. Python packages for the course, installed into this Windows user's own folder (left as they are when already installed) ----------
 set "P4=ALREADY INSTALLED"
-"%PY%" -c "import importlib.metadata as m,re,sys; d={(x.metadata['Name'] or '').lower() for x in m.distributions()}; v=lambda s:tuple(int(x) for x in re.findall(r'\d+',s)[:3]); r={'ipykernel':'0','numpy':'0','pandas':'0','matplotlib':'0','scipy':'0','scikit-learn':'0','torch':'0','transformers':'4.56','jinja2':'3.1.6','sentence-transformers':'0'}; sys.exit(0 if all(k in d and v(m.version(k))>=v(r[k]) for k in r) else 1)" || set "P4=COMPLETED"
+rem The exact versions installed
+set "MAIN=ipykernel==7.4.0 numpy==2.5.5 pandas==3.1.2 matplotlib==3.11.2 scipy==1.18.1 scikit-learn==1.10.0 torch==2.15.0 transformers==5.27.1 jinja2==3.1.6 sentence-transformers==6.3.0"
+"%PY%" -c "import importlib.metadata as m,sys; d={(x.metadata['Name'] or '').lower():x.version.split('+')[0] for x in m.distributions()}; sys.exit(0 if all(d.get(a.split('==')[0])==a.split('==')[1] for a in sys.argv[1:]) else 1)" %MAIN% || set "P4=COMPLETED"
 if "%P4%"=="ALREADY INSTALLED" goto PKG_PRESENT
 echo [4/5] Installing the Python packages for the course: ipykernel, numpy, pandas, matplotlib, seaborn,
 echo       scipy, scikit-learn, statsmodels, nltk, gensim, requests, torch, transformers,
 echo       jinja2 and sentence-transformers ...
 rem On Windows laptops with ARM chips, torch comes from PyTorch's own download site: it is the only place that has it for them
-"%PY%" -c "import sysconfig,sys; sys.exit(0 if sysconfig.get_platform()=='win-arm64' else 1)" && "%PY%" -m pip install --user --no-warn-script-location --disable-pip-version-check torch --index-url https://download.pytorch.org/whl/cpu >nul 2>&1
-"%PY%" -m pip install --user --no-warn-script-location --disable-pip-version-check ipykernel numpy pandas matplotlib scipy scikit-learn torch "transformers>=4.56" "jinja2>=3.1.6" sentence-transformers
+"%PY%" -c "import sysconfig,sys; sys.exit(0 if sysconfig.get_platform()=='win-arm64' else 1)" && "%PY%" -m pip install --user --no-warn-script-location --disable-pip-version-check torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu >nul 2>&1
+"%PY%" -m pip install --user --no-warn-script-location --disable-pip-version-check %MAIN%
 if errorlevel 1 goto PIP_FAILED
 rem The other packages used in the course, one at a time. One that has no version for this laptop is left out.
-for %%P in (seaborn nltk requests statsmodels gensim) do "%PY%" -m pip install --user --no-warn-script-location --disable-pip-version-check --only-binary=:all: %%P "transformers>=4.56" "jinja2>=3.1.6" 2>nul
+for %%P in ("seaborn==0.13.2" "nltk==3.10.4" "requests==2.34.2" "statsmodels==0.15.0" "gensim==4.4.0") do "%PY%" -m pip install --user --no-warn-script-location --disable-pip-version-check --only-binary=:all: %%P %MAIN% 2>nul
 goto PKG_DONE
 :PKG_PRESENT
 echo [4/5] The Python packages for the course are already installed. Skipping.

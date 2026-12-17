@@ -117,7 +117,14 @@ echo "Part 3 - Install the Python and Jupyter extensions - $P3"
 echo
 
 # ---------- Part 4. Python packages for the course, installed into this Mac user's own folder (left as they are when already installed) ----------
-if "$PY" -c 'import importlib.metadata as m,re,sys; d={(x.metadata["Name"] or "").lower() for x in m.distributions()}; v=lambda s:tuple(int(x) for x in re.findall(r"\d+",s)[:3]); r={"ipykernel":"0","numpy":"0","pandas":"0","matplotlib":"0","scipy":"0","scikit-learn":"0","torch":"0","transformers":"4.56","jinja2":"3.1.6","sentence-transformers":"0"}; sys.exit(0 if all(k in d and v(m.version(k))>=v(r[k]) for k in r) else 1)' 2>/dev/null; then
+# The exact versions installed. Macs with Intel chips get the newest versions that exist for them.
+if [ "$("$PY" -c 'import platform; print(platform.machine())')" = "x86_64" ]; then
+    MAIN=(ipykernel==7.4.0 numpy==1.26.4 pandas==3.0.6 matplotlib==3.11.2 scipy==1.17.1 scikit-learn==1.10.0 torch==2.2.2 transformers==4.57.6 jinja2==3.1.6 sentence-transformers==5.7.0)
+else
+    MAIN=(ipykernel==7.4.0 numpy==2.5.5 pandas==3.1.2 matplotlib==3.11.2 scipy==1.18.1 scikit-learn==1.10.0 torch==2.15.0 transformers==5.27.1 jinja2==3.1.6 sentence-transformers==6.3.0)
+fi
+OTHER=(seaborn==0.13.2 nltk==3.10.4 requests==2.34.2 statsmodels==0.15.0 gensim==4.4.0)
+if "$PY" -c "import importlib.metadata as m,sys; d={(x.metadata['Name'] or '').lower():x.version.split('+')[0] for x in m.distributions()}; sys.exit(0 if all(d.get(a.split('==')[0])==a.split('==')[1] for a in sys.argv[1:]) else 1)" "${MAIN[@]}" 2>/dev/null; then
     P4="ALREADY INSTALLED"
     echo "[4/5] The Python packages for the course are already installed. Skipping."
 else
@@ -125,15 +132,12 @@ else
     echo "[4/5] Installing the Python packages for the course: ipykernel, numpy, pandas, matplotlib, seaborn,"
     echo "      scipy, scikit-learn, statsmodels, nltk, gensim, requests, torch, transformers,"
     echo "      jinja2 and sentence-transformers ..."
-    # Macs with Intel chips: the newest torch for them is 2.2, which works only with numpy 1 and transformers 4
-    INTEL=()
-    [ "$("$PY" -c 'import platform; print(platform.machine())')" = "x86_64" ] && INTEL=("numpy<2" "transformers<5")
-    pip_user ipykernel numpy pandas matplotlib scipy scikit-learn torch "transformers>=4.56" "jinja2>=3.1.6" sentence-transformers "${INTEL[@]}" \
+    pip_user "${MAIN[@]}" \
         || fail "The Python packages could not be installed." "Check your internet connection and run this file again."
     # The other packages used in the course, one at a time. One that has no version for this Mac is left out.
-    for pkg in seaborn nltk requests statsmodels gensim; do
-        "$PY" -m pip install --user --no-warn-script-location --disable-pip-version-check --only-binary=:all: "$pkg" "transformers>=4.56" "jinja2>=3.1.6" "${INTEL[@]}" 2>/dev/null \
-            || "$PY" -m pip install --user --no-warn-script-location --disable-pip-version-check --break-system-packages --only-binary=:all: "$pkg" "transformers>=4.56" "jinja2>=3.1.6" "${INTEL[@]}" 2>/dev/null
+    for pkg in "${OTHER[@]}"; do
+        "$PY" -m pip install --user --no-warn-script-location --disable-pip-version-check --only-binary=:all: "$pkg" "${MAIN[@]}" 2>/dev/null \
+            || "$PY" -m pip install --user --no-warn-script-location --disable-pip-version-check --break-system-packages --only-binary=:all: "$pkg" "${MAIN[@]}" 2>/dev/null
     done
 fi
 echo "Part 4 - Install the Python packages for the course - $P4"
