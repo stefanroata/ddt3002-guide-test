@@ -26,11 +26,11 @@ jobs:
               for attempt in range(5):
                   try:
                       return client.models.generate_content(model='gemini-3.5-flash-lite', contents=prompt).text
-                  except errors.ClientError as error:
-                      if error.code != 429 or attempt == 4:
+                  except errors.APIError as error:
+                      if error.code not in (429, 503) or attempt == 4:
                           raise
                       waits += 1
-                      print('429: waiting 30 seconds')
+                      print(f'{error.code}: waiting 30 seconds')
                       time.sleep(30)
           question = 'How often can I take a sabbatical, and for how long?'
           for lab, bursts in (('Week 6 lab', [1, 2, 2, 5, 10, 2, 1]), ('Week 8 lab', [1, 1, 1, 4])):
@@ -39,4 +39,4 @@ jobs:
                   for _ in range(burst):
                       reply = ask(question)
                       ok += bool(reply and reply.strip())
-              print(f'{lab}: {ok} of {sum(bursts)} calls answered, {waits} waits after a 429, {time.time() - start:.0f} s')
+              print(f'{lab}: {ok} of {sum(bursts)} calls answered, {waits} waits after a 429 or 503, {time.time() - start:.0f} s')
