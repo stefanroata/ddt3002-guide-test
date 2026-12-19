@@ -1,0 +1,42 @@
+name: gemini-allowance
+on: workflow_dispatch
+jobs:
+  calls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python -m pip install -q google-genai==3.12.0 python-dotenv==1.2.4
+      - name: Same number of Gemini calls, in the same bursts, as the Week 6 and Week 8 labs
+        env:
+          KEY: ${{ secrets.GEMINI_API_KEY }}
+        shell: python
+        run: |
+          import os, time
+          from dotenv import load_dotenv
+          from google import genai
+          from google.genai import errors
+          open('test.env', 'w').write('GEMINI_API_KEY=' + os.environ.pop('KEY') + '\n')
+          load_dotenv('test.env', override=True)
+          client = genai.Client()
+          waits = 0
+          def ask(prompt):
+              global waits
+              for attempt in range(5):
+                  try:
+                      return client.models.generate_content(model='gemini-3.5-flash-lite', contents=prompt).text
+                  except errors.ClientError as error:
+                      if error.code != 429 or attempt == 4:
+                          raise
+                      waits += 1
+                      print('429: waiting 30 seconds')
+                      time.sleep(30)
+          question = 'How often can I take a sabbatical, and for how long?'
+          for lab, bursts in (('Week 6 lab', [1, 2, 2, 5, 10, 2, 1]), ('Week 8 lab', [1, 1, 1, 4])):
+              start, ok, waits = time.time(), 0, 0
+              for burst in bursts:
+                  for _ in range(burst):
+                      reply = ask(question)
+                      ok += bool(reply and reply.strip())
+              print(f'{lab}: {ok} of {sum(bursts)} calls answered, {waits} waits after a 429, {time.time() - start:.0f} s')
