@@ -7,7 +7,7 @@ echo " DDT3002 setup for macOS"
 echo " Installs what is missing: Visual Studio Code, Python 3.12,"
 echo " the Python and Jupyter extensions, and the Python packages"
 echo " for the course."
-echo " Anything already installed is left as it is."
+echo " Visual Studio Code, Python and the extensions are left as they are when already installed."
 echo " When asked for your password, type your Mac password"
 echo " (nothing shows while you type) and press Enter."
 echo " Keep this window open until it says SETUP FINISHED."
@@ -119,9 +119,9 @@ echo
 # ---------- Part 4. Python packages for the course, installed into this Mac user's own folder (left as they are when already installed) ----------
 # The exact versions installed. Macs with Intel chips get the newest versions that exist for them.
 if [ "$("$PY" -c 'import platform; print(platform.machine())')" = "x86_64" ]; then
-    MAIN=(ipykernel==7.4.0 numpy==1.26.4 pandas==3.0.6 matplotlib==3.11.2 scipy==1.17.1 scikit-learn==1.10.0 torch==2.2.2 transformers==4.57.6 jinja2==3.1.6 sentence-transformers==5.7.0)
+    MAIN=(ipykernel==7.4.0 numpy==1.26.4 pandas==3.0.6 matplotlib==3.11.2 scipy==1.17.1 scikit-learn==1.10.0 torch==2.2.2 transformers==4.57.6 jinja2==3.1.6 sentence-transformers==5.7.0 google-genai==3.12.0 python-dotenv==1.2.4)
 else
-    MAIN=(ipykernel==7.4.0 numpy==2.5.5 pandas==3.1.2 matplotlib==3.11.2 scipy==1.18.1 scikit-learn==1.10.0 torch==2.15.0 transformers==5.27.1 jinja2==3.1.6 sentence-transformers==6.3.0)
+    MAIN=(ipykernel==7.4.0 numpy==2.5.5 pandas==3.1.2 matplotlib==3.11.2 scipy==1.18.1 scikit-learn==1.10.0 torch==2.15.0 transformers==5.27.1 jinja2==3.1.6 sentence-transformers==6.3.0 google-genai==3.12.0 python-dotenv==1.2.4)
 fi
 OTHER=(seaborn==0.13.2 nltk==3.10.4 requests==2.34.2 statsmodels==0.15.0 gensim==4.4.0)
 if "$PY" -c "import importlib.metadata as m,sys; d={(x.metadata['Name'] or '').lower():x.version.split('+')[0] for x in m.distributions()}; sys.exit(0 if all(d.get(a.split('==')[0])==a.split('==')[1] for a in sys.argv[1:]) else 1)" "${MAIN[@]}" 2>/dev/null; then
@@ -131,7 +131,7 @@ else
     P4="COMPLETED"
     echo "[4/5] Installing the Python packages for the course: ipykernel, numpy, pandas, matplotlib, seaborn,"
     echo "      scipy, scikit-learn, statsmodels, nltk, gensim, requests, torch, transformers,"
-    echo "      jinja2 and sentence-transformers ..."
+    echo "      jinja2, sentence-transformers, google-genai and python-dotenv ..."
     pip_user "${MAIN[@]}" \
         || fail "The Python packages could not be installed." "Check your internet connection and run this file again."
     # The other packages used in the course, one at a time. One that has no version for this Mac is left out.
@@ -145,9 +145,9 @@ echo
 
 # ---------- Part 5. Check ----------
 echo "[5/5] Checking the installation ..."
-"$PY" -c "import sys, ipykernel, numpy, pandas, matplotlib, scipy, sklearn, torch, transformers, jinja2, sentence_transformers; print('Python', sys.version.split()[0]); [print(' ', m.__name__, m.__version__) for m in (ipykernel, numpy, pandas, matplotlib, scipy, sklearn, torch, transformers, jinja2, sentence_transformers)]" \
+"$PY" -c "import sys, ipykernel, numpy, pandas, matplotlib, scipy, sklearn, torch, transformers, jinja2, sentence_transformers, google.genai, dotenv; print('Python', sys.version.split()[0]); [print(' ', m.__name__, m.__version__) for m in (ipykernel, numpy, pandas, matplotlib, scipy, sklearn, torch, transformers, jinja2, sentence_transformers)]" \
     || fail "A Python package was installed but does not work."
-"$PY" -c "import importlib.metadata as m; d={(x.metadata['Name'] or '').lower():x.version for x in m.distributions()}; [print(' ', n, d[n]) for n in ('seaborn','nltk','requests','statsmodels','gensim') if n in d]"
+"$PY" -c "import importlib.metadata as m; d={(x.metadata['Name'] or '').lower():x.version for x in m.distributions()}; [print(' ', n, d[n]) for n in ('google-genai','python-dotenv','seaborn','nltk','requests','statsmodels','gensim') if n in d]"
 "$CODE" --list-extensions | grep -i -x -E "ms-python.python|ms-toolsai.jupyter"
 echo "Part 5 - Check the installation - COMPLETED"
 echo

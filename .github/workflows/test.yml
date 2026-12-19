@@ -4,8 +4,8 @@ env:
   CHECK: |
     import importlib.metadata as m, sys
     import platform, os
-    std = "ipykernel==7.4.0 numpy==2.5.5 pandas==3.1.2 matplotlib==3.11.2 scipy==1.18.1 scikit-learn==1.10.0 torch==2.15.0 transformers==5.27.1 jinja2==3.1.6 sentence-transformers==6.3.0"
-    intel = "ipykernel==7.4.0 numpy==1.26.4 pandas==3.0.6 matplotlib==3.11.2 scipy==1.17.1 scikit-learn==1.10.0 torch==2.2.2 transformers==4.57.6 jinja2==3.1.6 sentence-transformers==5.7.0"
+    std = "ipykernel==7.4.0 numpy==2.5.5 pandas==3.1.2 matplotlib==3.11.2 scipy==1.18.1 scikit-learn==1.10.0 torch==2.15.0 transformers==5.27.1 jinja2==3.1.6 sentence-transformers==6.3.0 google-genai==3.12.0 python-dotenv==1.2.4"
+    intel = "ipykernel==7.4.0 numpy==1.26.4 pandas==3.0.6 matplotlib==3.11.2 scipy==1.17.1 scikit-learn==1.10.0 torch==2.2.2 transformers==4.57.6 jinja2==3.1.6 sentence-transformers==5.7.0 google-genai==3.12.0 python-dotenv==1.2.4"
     other = dict(x.split("==") for x in "seaborn==0.13.2 nltk==3.10.4 requests==2.34.2 statsmodels==0.15.0 gensim==4.4.0".split())
     need = dict(x.split("==") for x in (intel if platform.machine() == "x86_64" and sys.platform == "darwin" else std).split())
     bad = 0
@@ -18,7 +18,7 @@ env:
         v = m.version(p); ok = v == other[p]
         print(f"{p:22s} {v} {'OK' if ok else 'WRONG VERSION, expected ' + other[p]}")
         bad += not ok
-    import numpy, pandas, matplotlib, scipy, sklearn, torch, transformers, jinja2, sentence_transformers, ipykernel
+    import numpy, pandas, matplotlib, scipy, sklearn, torch, transformers, jinja2, sentence_transformers, ipykernel, google.genai, dotenv
     print("torch works:", torch.ones(2, 2).sum().item() == 4.0)
     import os, importlib, site
     for p in os.environ.get("EXTRAS", "").split():
@@ -32,11 +32,25 @@ env:
         print("longest installed path:", len(longest), "characters, of which", len(us), "are the folder", us)
     print("ALL PACKAGES IMPORT AT THE EXACT VERSIONS" if not bad else "SOME PACKAGES HAVE THE WRONG VERSION")
     sys.exit(bad)
+  GEMINI: |
+    import os
+    from dotenv import load_dotenv
+    from google import genai
+    open("test.env", "w").write("GEMINI_API_KEY=" + os.environ.pop("KEY") + "\n")
+    load_dotenv("test.env")
+    client = genai.Client()
+    try:
+        reply = client.models.generate_content(model="gemini-3.5-flash-lite", contents="Reply with the word OK.")
+        print("Gemini replied:", reply.text)
+    except Exception as error:
+        print("Gemini call failed:", error)
+        print("Models this key can use:", [m.name for m in client.models.list()])
+        raise
   PARSE: |
     import re, sys
     label, path = sys.argv[1], "Manual Setup Guide.md"
     lines = open(path, encoding="utf-8").read().splitlines()
-    start = next(i for i, l in enumerate(lines) if l.startswith("## 4."))
+    start = next(i for i, l in enumerate(lines) if l.startswith("## 5."))
     cur, out = None, []
     for l in lines[start + 1:]:
         if l.startswith("## "):
@@ -82,6 +96,13 @@ jobs:
         run: |
           $env:CHECK | Out-File check.py -Encoding utf8
           & "$env:LOCALAPPDATA\Programs\Python\${{ matrix.dir }}\python.exe" check.py
+      - name: Call Gemini with the key read from test.env
+        shell: pwsh
+        env:
+          KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          $env:GEMINI | Out-File gemini_check.py -Encoding utf8
+          & "$env:LOCALAPPDATA\Programs\Python\${{ matrix.dir }}\python.exe" gemini_check.py
   guide-mac:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
@@ -109,6 +130,10 @@ jobs:
         env:
           EXTRAS: ${{ matrix.extras }}
         run: python3.12 -c "$CHECK"
+      - name: Call Gemini with the key read from test.env
+        env:
+          KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python3.12 -c "$GEMINI"
   scripts-windows:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
@@ -149,6 +174,13 @@ jobs:
         run: |
           $env:CHECK | Out-File check.py -Encoding utf8
           & $env:PY check.py
+      - name: Call Gemini with the key read from test.env
+        shell: pwsh
+        env:
+          KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          $env:GEMINI | Out-File gemini_check.py -Encoding utf8
+          & $env:PY gemini_check.py
   scripts-mac:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
@@ -180,3 +212,7 @@ jobs:
         env:
           EXTRAS: ${{ matrix.extras }}
         run: '"$PY" -c "$CHECK"'
+      - name: Call Gemini with the key read from test.env
+        env:
+          KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: '"$PY" -c "$GEMINI"'

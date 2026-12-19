@@ -7,7 +7,7 @@ echo  DDT3002 setup for Windows
 echo  Installs what is missing: Visual Studio Code, Python 3.12,
 echo  the Python and Jupyter extensions, and the Python packages
 echo  for the course.
-echo  Anything already installed is left as it is.
+echo  Visual Studio Code, Python and the extensions are left as they are when already installed.
 echo  Keep this window open until it says SETUP FINISHED.
 echo ============================================================
 echo.
@@ -93,12 +93,12 @@ echo.
 rem ---------- Part 4. Python packages for the course, installed into this Windows user's own folder (left as they are when already installed) ----------
 set "P4=ALREADY INSTALLED"
 rem The exact versions installed
-set "MAIN=ipykernel==7.4.0 numpy==2.5.5 pandas==3.1.2 matplotlib==3.11.2 scipy==1.18.1 scikit-learn==1.10.0 torch==2.15.0 transformers==5.27.1 jinja2==3.1.6 sentence-transformers==6.3.0"
+set "MAIN=ipykernel==7.4.0 numpy==2.5.5 pandas==3.1.2 matplotlib==3.11.2 scipy==1.18.1 scikit-learn==1.10.0 torch==2.15.0 transformers==5.27.1 jinja2==3.1.6 sentence-transformers==6.3.0 google-genai==3.12.0 python-dotenv==1.2.4"
 "%PY%" -c "import importlib.metadata as m,sys; d={(x.metadata['Name'] or '').lower():x.version.split('+')[0] for x in m.distributions()}; sys.exit(0 if all(d.get(a.split('==')[0])==a.split('==')[1] for a in sys.argv[1:]) else 1)" %MAIN% || set "P4=COMPLETED"
 if "%P4%"=="ALREADY INSTALLED" goto PKG_PRESENT
 echo [4/5] Installing the Python packages for the course: ipykernel, numpy, pandas, matplotlib, seaborn,
 echo       scipy, scikit-learn, statsmodels, nltk, gensim, requests, torch, transformers,
-echo       jinja2 and sentence-transformers ...
+echo       jinja2, sentence-transformers, google-genai and python-dotenv ...
 rem On Windows laptops with ARM chips, torch comes from PyTorch's own download site: it is the only place that has it for them
 "%PY%" -c "import sysconfig,sys; sys.exit(0 if sysconfig.get_platform()=='win-arm64' else 1)" && "%PY%" -m pip install --user --no-warn-script-location --disable-pip-version-check torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu >nul 2>&1
 "%PY%" -m pip install --user --no-warn-script-location --disable-pip-version-check %MAIN%
@@ -114,9 +114,9 @@ echo.
 
 rem ---------- Part 5. Check ----------
 echo [5/5] Checking the installation ...
-"%PY%" -c "import sys, ipykernel, numpy, pandas, matplotlib, scipy, sklearn, torch, transformers, jinja2, sentence_transformers; print('Python', sys.version.split()[0]); [print(' ', m.__name__, m.__version__) for m in (ipykernel, numpy, pandas, matplotlib, scipy, sklearn, torch, transformers, jinja2, sentence_transformers)]"
+"%PY%" -c "import sys, ipykernel, numpy, pandas, matplotlib, scipy, sklearn, torch, transformers, jinja2, sentence_transformers, google.genai, dotenv; print('Python', sys.version.split()[0]); [print(' ', m.__name__, m.__version__) for m in (ipykernel, numpy, pandas, matplotlib, scipy, sklearn, torch, transformers, jinja2, sentence_transformers)]"
 if errorlevel 1 goto CHECK_FAILED
-"%PY%" -c "import importlib.metadata as m; d={(x.metadata['Name'] or '').lower():x.version for x in m.distributions()}; [print(' ', n, d[n]) for n in ('seaborn','nltk','requests','statsmodels','gensim') if n in d]"
+"%PY%" -c "import importlib.metadata as m; d={(x.metadata['Name'] or '').lower():x.version for x in m.distributions()}; [print(' ', n, d[n]) for n in ('google-genai','python-dotenv','seaborn','nltk','requests','statsmodels','gensim') if n in d]"
 call "%CODE%" --list-extensions | findstr /i /x "ms-python.python ms-toolsai.jupyter"
 echo Part 5 - Check the installation - COMPLETED
 echo.
