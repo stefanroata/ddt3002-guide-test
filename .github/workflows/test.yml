@@ -68,8 +68,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-latest, label: "Windows (x64)", installer: python-3.12.10-amd64.exe, dir: Python312, extras: "seaborn nltk requests statsmodels gensim" }
-          - { os: windows-11-arm, label: "Windows (ARM)", installer: python-3.12.10-arm64.exe, dir: Python312-arm64, extras: "seaborn nltk requests" }
+          - { os: windows-latest, label: "Windows (x64 and ARM)", installer: python-3.12.10-amd64.exe, dir: Python312, extras: "seaborn nltk requests statsmodels gensim" }
+          - { os: windows-11-arm, label: "Windows (x64 and ARM)", installer: python-3.12.10-amd64.exe, dir: Python312, extras: "seaborn nltk requests statsmodels gensim" }
     steps:
       - uses: actions/checkout@v4
       - name: Guide step 1, official Python installer with "Add python.exe to PATH"
@@ -143,7 +143,7 @@ jobs:
         include:
           - { os: windows-latest, start: as-is, extras: "seaborn nltk requests statsmodels gensim" }
           - { os: windows-latest, start: only-conda, extras: "seaborn nltk requests statsmodels gensim" }
-          - { os: windows-11-arm, start: only-conda, extras: "seaborn nltk requests" }
+          - { os: windows-11-arm, start: only-conda, extras: "seaborn nltk requests statsmodels gensim" }
     steps:
       - uses: actions/checkout@v4
       - name: Remove the preinstalled Python 3.12 (Miniconda stays)

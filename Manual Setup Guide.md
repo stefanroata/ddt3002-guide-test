@@ -4,7 +4,7 @@
 
 If Anaconda or Miniconda is already installed on your laptop, you can keep it installed and use it in the labs.
 
-Not sure which laptop type you have? Windows: **Settings → System → About → System type** (x64 or ARM). Mac: **Apple menu → About This Mac** (Apple chip or Intel).
+Not sure which laptop type you have? Windows: **Settings → System → About → System type** (x64 or ARM). Most Windows laptops are x64. Mac: **Apple menu → About This Mac** (Apple chip or Intel).
 
 ## 1. Run the setup file
 
@@ -22,9 +22,7 @@ Wait until it says **SETUP FINISHED**.
 
 Go to https://www.python.org/downloads/release/python-31210/ and download one of these, depending on your laptop:
 
-* Windows (x64): https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe
-
-* Windows (ARM): https://www.python.org/ftp/python/3.12.10/python-3.12.10-arm64.exe
+* Windows (x64 and ARM): https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe
 
 * macOS: https://www.python.org/ftp/python/3.12.10/python-3.12.10-macos11.pkg
 
@@ -56,12 +54,8 @@ The main packages we use: ipykernel, numpy, pandas, matplotlib, seaborn, scipy, 
 
 Install them with pip. Copy the command for your laptop into **Command Prompt** (Windows) or **Terminal** (Mac) and press Enter:
 
-* Windows (x64):
+* Windows (x64 and ARM):
   `"%LOCALAPPDATA%\Programs\Python\Python312\python.exe" -m pip install --user ipykernel==7.4.0 numpy==2.5.5 pandas==3.1.2 matplotlib==3.11.2 seaborn==0.13.2 scipy==1.18.1 scikit-learn==1.10.0 statsmodels==0.15.0 nltk==3.10.4 gensim==4.4.0 requests==2.34.2 torch==2.15.0 transformers==5.27.1 jinja2==3.1.6 sentence-transformers==6.3.0 google-genai==3.12.0 python-dotenv==1.2.4`
-
-* Windows (ARM): run these two, one after the other:
-  `"%LOCALAPPDATA%\Programs\Python\Python312-arm64\python.exe" -m pip install --user torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu`
-  `"%LOCALAPPDATA%\Programs\Python\Python312-arm64\python.exe" -m pip install --user ipykernel==7.4.0 numpy==2.5.5 pandas==3.1.2 matplotlib==3.11.2 seaborn==0.13.2 scipy==1.18.1 scikit-learn==1.10.0 nltk==3.10.4 requests==2.34.2 transformers==5.27.1 jinja2==3.1.6 sentence-transformers==6.3.0 google-genai==3.12.0 python-dotenv==1.2.4`
 
 * Mac (Apple chip):
   `python3.12 -m pip install --user ipykernel==7.4.0 numpy==2.5.5 pandas==3.1.2 matplotlib==3.11.2 seaborn==0.13.2 scipy==1.18.1 scikit-learn==1.10.0 statsmodels==0.15.0 nltk==3.10.4 gensim==4.4.0 requests==2.34.2 torch==2.15.0 transformers==5.27.1 jinja2==3.1.6 sentence-transformers==6.3.0 google-genai==3.12.0 python-dotenv==1.2.4`

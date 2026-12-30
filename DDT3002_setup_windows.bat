@@ -52,16 +52,24 @@ echo.
 
 rem ---------- Part 2. Python 3.12 ----------
 set "P2=COMPLETED"
+rem On Windows laptops with ARM chips, the standard (x64) Python 3.12 is installed: every package for the course has a version for it
+set "ARCH="
+if /i "%PROCESSOR_ARCHITECTURE%"=="ARM64" set "ARCH=--architecture x64"
 call :FIND_PYTHON
 if defined PY goto PYTHON_PRESENT
 where winget >nul 2>nul
 if errorlevel 1 goto NO_WINGET
 echo [2/5] Installing Python 3.12 for this Windows user only (no administrator rights needed) ...
-winget install -e --id Python.Python.3.12 --scope user --silent --accept-package-agreements --accept-source-agreements
+winget install -e --id Python.Python.3.12 --scope user %ARCH% --silent --accept-package-agreements --accept-source-agreements
 call :FIND_PYTHON
 if defined PY goto PYTHON_DONE
 echo       Trying the standard Python 3.12 installation ...
-winget install -e --id Python.Python.3.12 --silent --accept-package-agreements --accept-source-agreements
+winget install -e --id Python.Python.3.12 %ARCH% --silent --accept-package-agreements --accept-source-agreements
+call :FIND_PYTHON
+if defined PY goto PYTHON_DONE
+if not defined ARCH goto NO_PYTHON
+echo       Downloading Python 3.12 from python.org ...
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; $f = Join-Path $env:TEMP 'ddt3002_python312.exe'; Invoke-WebRequest 'https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe' -OutFile $f; Start-Process $f -ArgumentList '/quiet','InstallAllUsers=0','PrependPath=0' -Wait"
 call :FIND_PYTHON
 if not defined PY goto NO_PYTHON
 goto PYTHON_DONE
@@ -99,8 +107,6 @@ if "%P4%"=="ALREADY INSTALLED" goto PKG_PRESENT
 echo [4/5] Installing the Python packages for the course: ipykernel, numpy, pandas, matplotlib, seaborn,
 echo       scipy, scikit-learn, statsmodels, nltk, gensim, requests, torch, transformers,
 echo       jinja2, sentence-transformers, google-genai and python-dotenv ...
-rem On Windows laptops with ARM chips, torch comes from PyTorch's own download site: it is the only place that has it for them
-"%PY%" -c "import sysconfig,sys; sys.exit(0 if sysconfig.get_platform()=='win-arm64' else 1)" && "%PY%" -m pip install --user --no-warn-script-location --disable-pip-version-check torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu >nul 2>&1
 "%PY%" -m pip install --user --no-warn-script-location --disable-pip-version-check %MAIN%
 if errorlevel 1 goto PIP_FAILED
 rem The other packages used in the course, one at a time. One that has no version for this laptop is left out.
@@ -165,13 +171,11 @@ if exist "%LOCALAPPDATA%\Programs\Python\Python312\python.exe" set "PY=%LOCALAPP
 if defined PY exit /b 0
 if exist "%ProgramFiles%\Python312\python.exe" set "PY=%ProgramFiles%\Python312\python.exe"
 if defined PY exit /b 0
-if exist "%LOCALAPPDATA%\Programs\Python\Python312-arm64\python.exe" set "PY=%LOCALAPPDATA%\Programs\Python\Python312-arm64\python.exe"
-if defined PY exit /b 0
-if exist "%ProgramFiles%\Python312-arm64\python.exe" set "PY=%ProgramFiles%\Python312-arm64\python.exe"
-if defined PY exit /b 0
 where py >nul 2>nul
 if errorlevel 1 exit /b 0
 for /f "delims=" %%i in ('py -3.12 -c "import sys; print(sys.executable)" 2^>nul') do set "PY=%%i"
+rem A Python 3.12 built for ARM chips is not used
+if defined PY "%PY%" -c "import sysconfig,sys; sys.exit(1 if sysconfig.get_platform()=='win-arm64' else 0)" || set "PY="
 exit /b 0
 
 rem ---------- Finds an existing Visual Studio Code and puts its command in CODE ----------
