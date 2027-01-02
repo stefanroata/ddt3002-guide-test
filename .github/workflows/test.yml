@@ -181,6 +181,46 @@ jobs:
         run: |
           $env:GEMINI | Out-File gemini_check.py -Encoding utf8
           & $env:PY gemini_check.py
+  scripts-windows-broken-python:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Leave a Python 3.12 that does not start (python.exe without python312.dll)
+        shell: pwsh
+        run: |
+          $src = Get-ChildItem C:\hostedtoolcache\windows\Python -Directory | Where-Object Name -like "3.12*" | Select-Object -First 1
+          $dst = "$env:LOCALAPPDATA\Programs\Python\Python312"
+          New-Item -ItemType Directory -Force $dst | Out-Null
+          Copy-Item (Join-Path $src.FullName "x64\python.exe") $dst
+          foreach ($f in @("C:\Windows\py.exe","C:\Windows\pyw.exe")) { if (Test-Path $f) { Rename-Item $f "$f.hidden" } }
+          Get-ChildItem C:\hostedtoolcache\windows\Python -Directory -ErrorAction SilentlyContinue | Where-Object Name -like "3.12*" | ForEach-Object { Rename-Item $_.FullName ($_.Name + ".hidden") }
+          Remove-Item -Recurse -Force "HKCU:\Software\Python\PythonCore\3.12*","HKLM:\Software\Python\PythonCore\3.12*" -ErrorAction SilentlyContinue
+          Get-ChildItem $dst
+          if (Test-Path "$dst\python312.dll") { exit 1 }
+      - name: Run the Windows setup script (it must not use the Python that does not start)
+        shell: pwsh
+        run: |
+          cmd /c "echo.| DDT3002_setup_windows.bat" 2>&1 | Tee-Object -FilePath setup.log
+          if (Select-String -Path setup.log -Pattern "Python 3.12 is already installed" -Quiet) { exit 1 }
+          if (-not (Select-String -Path setup.log -Pattern "SETUP FINISHED" -Quiet)) { exit 1 }
+          $py = (Select-String -Path setup.log -Pattern "Using: (.*python\.exe)").Matches[0].Groups[1].Value.Trim()
+          "PY=$py" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - name: Run it again (everything already installed)
+        shell: pwsh
+        run: |
+          cmd /c "echo.| DDT3002_setup_windows.bat" 2>&1 | Tee-Object -FilePath setup2.log
+          if (-not (Select-String -Path setup2.log -Pattern "SETUP FINISHED" -Quiet)) { exit 1 }
+          if (-not (Select-String -Path setup2.log -Pattern "Python 3.12 is already installed" -Quiet)) { exit 1 }
+          if (-not (Select-String -Path setup2.log -Pattern "Part 4 - Install the Python packages for the course - ALREADY INSTALLED" -Quiet)) { exit 1 }
+          if (Select-String -Path setup.log,setup2.log -Pattern "exam" -Quiet) { exit 1 }
+      - name: Check every package imports
+        shell: pwsh
+        env:
+          EXTRAS: "seaborn nltk requests statsmodels gensim"
+        run: |
+          $env:CHECK | Out-File check.py -Encoding utf8
+          & $env:PY check.py
   scripts-mac:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60

@@ -167,9 +167,12 @@ exit /b
 rem ---------- Finds an existing Python 3.12 and puts its path in PY ----------
 :FIND_PYTHON
 set "PY="
-if exist "%LOCALAPPDATA%\Programs\Python\Python312\python.exe" set "PY=%LOCALAPPDATA%\Programs\Python\Python312\python.exe"
+rem A Python 3.12 that does not start (its python312.dll is missing, or running it gives an error) is not used
+if exist "%LOCALAPPDATA%\Programs\Python\Python312\python.exe" if exist "%LOCALAPPDATA%\Programs\Python\Python312\python312.dll" set "PY=%LOCALAPPDATA%\Programs\Python\Python312\python.exe"
+if defined PY "%PY%" -c "pass" >nul 2>nul || set "PY="
 if defined PY exit /b 0
-if exist "%ProgramFiles%\Python312\python.exe" set "PY=%ProgramFiles%\Python312\python.exe"
+if exist "%ProgramFiles%\Python312\python.exe" if exist "%ProgramFiles%\Python312\python312.dll" set "PY=%ProgramFiles%\Python312\python.exe"
+if defined PY "%PY%" -c "pass" >nul 2>nul || set "PY="
 if defined PY exit /b 0
 where py >nul 2>nul
 if errorlevel 1 exit /b 0
